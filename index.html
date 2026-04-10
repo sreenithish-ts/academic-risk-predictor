@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>AcademiQ — Academic Risk Predictor</title>
+<meta name="description" content="AI-powered early warning system for identifying academically at-risk students using ML risk scores and SHAP explainability."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#070B14;--bg2:#0D1526;--card:rgba(255,255,255,.04);--card2:rgba(255,255,255,.07);
+  --border:rgba(255,255,255,.08);--borderB:rgba(79,142,247,.3);
+  --acc:#4F8EF7;--acc2:#7B61FF;--accG:rgba(79,142,247,.22);
+  --ok:#2ED573;--okB:rgba(46,213,115,.1);
+  --warn:#F5A623;--warnB:rgba(245,166,35,.1);
+  --danger:#E8445A;--dangerB:rgba(232,68,90,.1);
+  --t1:#F0F4FF;--t2:#8899BB;--t3:#4A5568;
+  --sw:260px;--r:14px;--rs:8px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--t1);min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--borderB);border-radius:3px}
+
+/* ── LOGIN ── */
+#lp{min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(79,142,247,.18),transparent 70%),
+             radial-gradient(ellipse 60% 50% at 80% 80%,rgba(123,97,255,.12),transparent 60%),var(--bg);
+  position:relative}
+#lp::before{content:'';position:absolute;inset:0;
+  background-image:radial-gradient(circle,rgba(79,142,247,.06) 1px,transparent 1px);
+  background-size:40px 40px;pointer-events:none}
+.lc{width:100%;max-width:470px;padding:20px;animation:fadeUp .5s ease}
+.ll{text-align:center;margin-bottom:28px}
+.ll .li{width:62px;height:62px;border-radius:16px;margin:0 auto 12px;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));
+  display:flex;align-items:center;justify-content:center;font-size:26px;
+  box-shadow:0 0 36px rgba(79,142,247,.45)}
+.ll h1{font-size:27px;font-weight:800;background:linear-gradient(135deg,#fff,#8899BB);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.ll p{color:var(--t2);font-size:13px;margin-top:3px}
+.lbox{background:rgba(13,21,38,.9);backdrop-filter:blur(20px);border:1px solid var(--border);border-radius:18px;padding:32px;
+  box-shadow:0 20px 60px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.05)}
+.rtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:24px}
+.rtab{padding:10px 6px;border:1px solid var(--border);border-radius:var(--rs);background:transparent;color:var(--t2);
+  cursor:pointer;font-family:'Outfit',sans-serif;font-size:13px;font-weight:500;
+  transition:all .2s;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px}
+.rtab .ti{font-size:18px}
+.rtab:hover,.rtab.active{border-color:var(--acc);color:var(--t1);background:var(--accG)}
+.rtab.active{color:var(--acc)}
+.fg{margin-bottom:16px}
+.fg label{display:block;font-size:12px;color:var(--t2);margin-bottom:6px;font-weight:500}
+.fg input{width:100%;padding:12px 14px;background:rgba(255,255,255,.04);border:1px solid var(--border);
+  border-radius:var(--rs);color:var(--t1);font-family:'Outfit',sans-serif;font-size:14px;outline:none;transition:all .2s}
+.fg input:focus{border-color:var(--acc);background:rgba(79,142,247,.06);box-shadow:0 0 0 3px var(--accG)}
+.btn-login{width:100%;padding:13px;background:linear-gradient(135deg,var(--acc),var(--acc2));
+  border:none;border-radius:var(--rs);color:#fff;font-family:'Outfit',sans-serif;font-size:15px;font-weight:600;
+  cursor:pointer;transition:all .2s;box-shadow:0 4px 20px var(--accG)}
+.btn-login:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(79,142,247,.5)}
+.dh{text-align:center;margin-top:14px;font-size:12px;color:var(--t3)}
+.dh span{color:var(--acc);cursor:pointer}
+
+/* ── APP ── */
+#app{display:none;min-height:100vh}
+#app.on{display:flex}
+
+/* ── SIDEBAR ── */
+.sb{width:var(--sw);background:var(--bg2);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100}
+.sb-logo{padding:22px 18px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:11px}
+.sb-logo .si{width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,var(--acc),var(--acc2));
+  display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 0 18px var(--accG);flex-shrink:0}
+.sb-logo .sn{font-size:17px;font-weight:800;background:linear-gradient(135deg,#fff,#8899BB);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sb-logo .sr{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px}
+.sb-nav{flex:1;padding:14px 10px;overflow-y:auto}
+.nl{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:1px;padding:8px 8px 3px;margin-top:8px}
+.ni{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:var(--rs);cursor:pointer;
+  transition:all .2s;color:var(--t2);font-weight:500;font-size:14px;margin-bottom:2px;border:1px solid transparent}
+.ni:hover,.ni.on{background:rgba(79,142,247,.1);color:var(--t1)}
+.ni.on{color:var(--acc);border-color:rgba(79,142,247,.2)}
+.ni .ic{font-size:15px;width:18px;text-align:center}
+.sb-foot{padding:14px 10px;border-top:1px solid var(--border)}
+.uc{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:var(--rs);background:var(--card)}
+.ua{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0}
+.un{font-size:13px;font-weight:600}
+.ur{font-size:11px;color:var(--t3)}
+.lout{width:100%;margin-top:7px;padding:8px;background:transparent;border:1px solid var(--border);border-radius:var(--rs);
+  color:var(--t2);font-family:'Outfit',sans-serif;font-size:13px;cursor:pointer;transition:all .2s}
+.lout:hover{border-color:var(--danger);color:var(--danger);background:var(--dangerB)}
+
+/* ── MAIN ── */
+.mc{margin-left:var(--sw);flex:1;padding:26px;min-height:100vh;
+  background:radial-gradient(ellipse 70% 50% at 70% 0%,rgba(79,142,247,.05),transparent 60%)}
+.pg{display:none;animation:fadeUp .35s ease}
+.pg.on{display:block}
+
+/* ── PAGE HEADER ── */
+.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px;flex-wrap:wrap;gap:12px}
+.ph h2{font-size:23px;font-weight:700}
+.ph p{color:var(--t2);font-size:13px;margin-top:2px}
+.ha{display:flex;align-items:center;gap:9px}
+
+/* ── BUTTONS ── */
+.btn{padding:9px 16px;border-radius:var(--rs);font-family:'Outfit',sans-serif;font-size:13px;font-weight:500;
+  cursor:pointer;transition:all .2s;border:none;display:inline-flex;align-items:center;gap:5px}
+.bp{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;box-shadow:0 3px 14px var(--accG)}
+.bp:hover{transform:translateY(-1px);box-shadow:0 5px 18px rgba(79,142,247,.4)}
+.bg{background:var(--card);color:var(--t2);border:1px solid var(--border)}
+.bg:hover{border-color:var(--acc);color:var(--t1)}
+.bs{padding:6px 12px;font-size:12px}
+.b-ok{background:rgba(46,213,115,.12);color:var(--ok);border:1px solid rgba(46,213,115,.3)}
+.b-warn{background:rgba(245,166,35,.12);color:var(--warn);border:1px solid rgba(245,166,35,.3)}
+.b-danger{background:rgba(232,68,90,.12);color:var(--danger);border:1px solid rgba(232,68,90,.3)}
+
+/* ── STAT CARDS ── */
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-bottom:24px}
+.sc{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;
+  position:relative;overflow:hidden;transition:all .3s}
+.sc:hover{border-color:var(--borderB);transform:translateY(-2px);background:var(--card2)}
+.sc::after{content:'';position:absolute;top:-20px;right:-20px;width:80px;height:80px;border-radius:50%;opacity:.07}
+.sc.bl::after{background:var(--acc)}.sc.gn::after{background:var(--ok)}.sc.am::after{background:var(--warn)}.sc.rd::after{background:var(--danger)}
+.si2{font-size:19px;margin-bottom:10px}
+.sv{font-size:30px;font-weight:800;margin-bottom:3px}
+.sc.bl .sv{color:var(--acc)}.sc.gn .sv{color:var(--ok)}.sc.am .sv{color:var(--warn)}.sc.rd .sv{color:var(--danger)}
+.sl{font-size:13px;color:var(--t2)}
+.sc-ch{font-size:11px;margin-top:5px;display:flex;align-items:center;gap:3px}
+.up{color:var(--ok)}.dn{color:var(--danger)}
+
+/* ── CARD ── */
+.cd{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:22px;margin-bottom:18px;transition:border-color .2s}
+.cd:hover{border-color:rgba(255,255,255,.11)}
+.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:8px}
+.ct{font-size:15px;font-weight:600;display:flex;align-items:center;gap:7px}
+
+/* ── RISK BADGE ── */
+.rb{padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:4px}
+.rb::before{content:'●';font-size:7px}
+.rb.hi{background:var(--dangerB);color:var(--danger);border:1px solid rgba(232,68,90,.3)}
+.rb.md{background:var(--warnB);color:var(--warn);border:1px solid rgba(245,166,35,.3)}
+.rb.lo{background:var(--okB);color:var(--ok);border:1px solid rgba(46,213,115,.3)}
+
+/* ── PROGRESS ── */
+.pw{margin:7px 0}
+.pl{display:flex;justify-content:space-between;font-size:12px;color:var(--t2);margin-bottom:4px}
+.pb{height:7px;background:rgba(255,255,255,.05);border-radius:4px;overflow:hidden}
+.pf{height:100%;border-radius:4px;transition:width 1s cubic-bezier(.4,0,.2,1)}
+.fb{background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.fg2{background:linear-gradient(90deg,#2ED573,#00B09B)}
+.fa{background:linear-gradient(90deg,#F5A623,#F7971E)}
+.fr{background:linear-gradient(90deg,#E8445A,#C0392B)}
+
+/* ── TABLE ── */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead th{padding:9px 14px;text-align:left;font-size:11px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody tr{transition:background .15s;border-bottom:1px solid rgba(255,255,255,.03)}
+tbody tr:hover{background:var(--card2)}
+tbody td{padding:12px 14px;font-size:14px;vertical-align:middle}
+.stc{display:flex;align-items:center;gap:9px}
+.av{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0}
+
+/* ── SPARKLINE ── */
+.spk{display:inline-flex;align-items:flex-end;gap:2px;height:22px}
+.spk div{width:5px;border-radius:2px 2px 0 0;opacity:.8}
+
+/* ── GAUGE ── */
+.gw{display:flex;justify-content:center;margin:8px 0}
+.gv{position:absolute;bottom:0;width:100%;text-align:center;font-size:24px;font-weight:800}
+.gl{text-align:center;font-size:11px;color:var(--t2);margin-top:1px}
+
+/* ── SHAP ── */
+.shap{background:rgba(79,142,247,.06);border:1px solid rgba(79,142,247,.15);border-radius:var(--rs);padding:13px 15px;margin-top:12px}
+.st{font-size:11px;color:var(--acc);font-weight:600;margin-bottom:9px;display:flex;align-items:center;gap:5px}
+.sf{display:flex;align-items:center;gap:9px;margin-bottom:7px;font-size:12px}
+.sfn{width:140px;color:var(--t2);flex-shrink:0}
+.sbb{flex:1;height:7px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden}
+.sbf{height:100%;border-radius:4px}
+.sval{width:36px;text-align:right;font-weight:600;font-size:11px}
+.sp .sbf{background:linear-gradient(90deg,var(--danger),#FF6B8A)}
+.sp .sval{color:var(--danger)}
+.sn2 .sbf{background:linear-gradient(90deg,var(--ok),#00B09B)}
+.sn2 .sval{color:var(--ok)}
+.sent{font-size:12px;color:var(--t2);line-height:1.5;margin-top:9px;padding-top:9px;border-top:1px solid var(--border);font-style:italic}
+
+/* ── ACTIONS ── */
+.ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:9px;margin-bottom:18px}
+.ab{padding:13px 10px;border-radius:var(--rs);cursor:pointer;display:flex;flex-direction:column;
+  align-items:center;gap:5px;text-align:center;transition:all .2s;border:1px solid var(--border);background:var(--card);font-family:'Outfit',sans-serif}
+.ab:hover{transform:translateY(-2px);border-color:var(--acc);background:var(--accG)}
+.ab .ai{font-size:22px}.ab .al{font-size:13px;font-weight:600;color:var(--t1)}.ab .as{font-size:11px;color:var(--t3)}
+
+/* ── TIMELINE ── */
+.tl{position:relative;padding-left:22px}
+.tl::before{content:'';position:absolute;left:7px;top:0;bottom:0;width:2px;background:var(--border)}
+.ti2{position:relative;margin-bottom:18px}
+.td{position:absolute;left:-18px;top:4px;width:10px;height:10px;border-radius:50%;border:2px solid}
+.td.ok{background:var(--ok);border-color:var(--ok)}.td.warn{background:var(--warn);border-color:var(--warn)}
+.td.danger{background:var(--danger);border-color:var(--danger)}.td.bl{background:var(--acc);border-color:var(--acc)}
+.tih{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px}
+.ta{font-size:14px;font-weight:600}.tt{font-size:11px;color:var(--t3)}
+.tn{font-size:12px;color:var(--t2);margin-top:3px}.tm{font-size:11px;color:var(--acc);margin-top:2px}
+
+/* ── HEATMAP ── */
+.hg{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
+.hc{aspect-ratio:1;border-radius:3px;cursor:pointer;transition:transform .15s;position:relative}
+.hc:hover{transform:scale(1.25);z-index:5}
+.h0{background:rgba(232,68,90,.9)}.h1{background:rgba(245,166,35,.8)}.h2{background:rgba(79,142,247,.6)}.h3{background:rgba(46,213,115,.7)}
+
+/* ── CHIPS ── */
+.ch2{display:inline-flex;align-items:center;gap:3px;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:500}
+.cbl{background:rgba(79,142,247,.15);color:var(--acc)}
+.cgn{background:var(--okB);color:var(--ok)}
+.cam{background:var(--warnB);color:var(--warn)}
+.crd{background:var(--dangerB);color:var(--danger)}
+
+/* ── SCATTER ── */
+.scat{position:relative;height:170px;background:rgba(255,255,255,.02);border-radius:var(--rs);border:1px solid var(--border);overflow:hidden}
+.sdot{position:absolute;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%);transition:all .3s;cursor:pointer}
+.sdot:hover{transform:translate(-50%,-50%) scale(1.8)}
+.slx{position:absolute;bottom:4px;width:100%;text-align:center;font-size:10px;color:var(--t3)}
+.sly{position:absolute;left:4px;top:50%;transform:rotate(-90deg) translateX(-50%);font-size:10px;color:var(--t3);white-space:nowrap}
+
+/* ── GOAL ── */
+.gi{background:var(--card2);border:1px solid var(--border);border-radius:var(--rs);padding:13px 15px;
+  margin-bottom:8px;display:flex;align-items:center;gap:12px;transition:all .2s}
+.gi:hover{border-color:var(--acc)}
+.gck{width:20px;height:20px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;
+  justify-content:center;cursor:pointer;flex-shrink:0;transition:all .2s;font-size:10px}
+.gck.done{background:var(--ok);border-color:var(--ok)}
+
+/* ── FILTERS ── */
+.fr2{display:flex;gap:9px;margin-bottom:18px;flex-wrap:wrap}
+.sb2{flex:1;min-width:180px;position:relative}
+.sb2 input{width:100%;padding:9px 13px 9px 35px;background:var(--card);border:1px solid var(--border);border-radius:var(--rs);
+  color:var(--t1);font-family:'Outfit',sans-serif;font-size:13px;outline:none;transition:all .2s}
+.sb2 input:focus{border-color:var(--acc)}
+.sb2 .si3{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--t3)}
+.fsl{padding:9px 12px;background:var(--card);border:1px solid var(--border);border-radius:var(--rs);
+  color:var(--t1);font-family:'Outfit',sans-serif;font-size:13px;outline:none;cursor:pointer}
+
+/* ── MODAL ── */
+.mo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);
+  z-index:1000;align-items:center;justify-content:center}
+.mo.on{display:flex}
+.md{background:#0D1526;border:1px solid var(--border);border-radius:18px;padding:28px;
+  max-width:500px;width:90%;max-height:90vh;overflow-y:auto;animation:popIn .3s ease}
+.mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.mt{font-size:17px;font-weight:700}
+.mc2{background:var(--card);border:1px solid var(--border);border-radius:6px;color:var(--t2);cursor:pointer;padding:5px 9px;font-size:15px;transition:all .2s}
+.mc2:hover{color:var(--danger);border-color:var(--danger)}
+.mg{margin-bottom:14px}
+.ml{font-size:12px;color:var(--t2);margin-bottom:6px;display:block;font-weight:500}
+.mi{width:100%;padding:10px 13px;background:rgba(255,255,255,.04);border:1px solid var(--border);
+  border-radius:var(--rs);color:var(--t1);font-family:'Outfit',sans-serif;font-size:13px;outline:none;transition:all .2s}
+.mi:focus{border-color:var(--acc)}
+textarea.mi{resize:vertical;min-height:70px}
+.ma{display:flex;gap:9px;justify-content:flex-end;margin-top:18px}
+
+/* ── TOAST ── */
+#tc{position:fixed;bottom:22px;right:22px;z-index:9999;display:flex;flex-direction:column;gap:9px}
+.toast{background:#1E2A45;border:1px solid var(--border);border-radius:var(--rs);padding:13px 16px;
+  font-size:13px;min-width:260px;display:flex;align-items:center;gap:9px;
+  box-shadow:0 8px 24px rgba(0,0,0,.4);animation:slideIn .3s ease}
+.toast.ok{border-color:rgba(46,213,115,.4)}.toast.warn{border-color:rgba(245,166,35,.4)}.toast.info{border-color:rgba(79,142,247,.4)}
+
+/* ── GRID ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}
+@media(max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+.dv{height:1px;background:var(--border);margin:16px 0}
+.emp{text-align:center;padding:42px;color:var(--t3)}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:translateX(0)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(232,68,90,.4)}50%{box-shadow:0 0 0 8px rgba(232,68,90,0)}}
+.pulse{animation:pulse 2s infinite}
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN PAGE ══ -->
+<div id="lp">
+  <div class="lc">
+    <div class="ll">
+      <div class="li">🎓</div>
+      <h1>AcademiQ</h1>
+      <p>Academic Risk Predictor &amp; Early Warning System</p>
+    </div>
+    <div class="lbox">
+      <div class="rtabs">
+        <button class="rtab active" onclick="selRole('admin')" id="tab-admin"><span class="ti">🛡️</span>Admin</button>
+        <button class="rtab" onclick="selRole('mentor')" id="tab-mentor"><span class="ti">👨‍🏫</span>Mentor</button>
+        <button class="rtab" onclick="selRole('student')" id="tab-student"><span class="ti">🎒</span>Student</button>
+      </div>
+      <div class="fg">
+        <label>Email Address</label>
+        <input type="email" id="em" value="admin@demo.com" placeholder="Enter email"/>
+      </div>
+      <div class="fg">
+        <label>Password</label>
+        <input type="password" id="pw" value="admin123" placeholder="Enter password"/>
+      </div>
+      <button class="btn-login" onclick="doLogin()">Sign In →</button>
+      <p class="dh">Demo: <span onclick="fillD('admin')">Admin</span> · <span onclick="fillD('mentor')">Mentor</span> · <span onclick="fillD('student')">Student</span></p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP SHELL ══ -->
+<div id="app">
+  <nav class="sb" id="sb">
+    <div class="sb-logo">
+      <div class="si">🎓</div>
+      <div><div class="sn">AcademiQ</div><div class="sr" id="srl">Admin Panel</div></div>
+    </div>
+    <div class="sb-nav" id="snav"></div>
+    <div class="sb-foot">
+      <div class="uc">
+        <div class="ua" id="sba" style="background:linear-gradient(135deg,#4F8EF7,#7B61FF)">AK</div>
+        <div><div class="un" id="sbn">Admin User</div><div class="ur" id="sbr">Administrator</div></div>
+      </div>
+      <button class="lout" onclick="doLogout()">🚪 Sign Out</button>
+    </div>
+  </nav>
+  <main class="mc" id="mc">
+    <div id="pg-admin-ov"  class="pg"></div>
+    <div id="pg-admin-stu" class="pg"></div>
+    <div id="pg-admin-usr" class="pg"></div>
+    <div id="pg-admin-set" class="pg"></div>
+    <div id="pg-mentor-db" class="pg"></div>
+    <div id="pg-mentor-hm" class="pg"></div>
+    <div id="pg-mentor-iv" class="pg"></div>
+    <div id="pg-stu-db"    class="pg"></div>
+    <div id="pg-stu-goal"  class="pg"></div>
+    <div id="pg-stu-res"   class="pg"></div>
+  </main>
+</div>
+
+<!-- ══ MODAL: INTERVENTION ══ -->
+<div class="mo" id="m-iv">
+  <div class="md">
+    <div class="mh"><div class="mt">📋 Log Intervention</div><button class="mc2" onclick="cm('m-iv')">✕</button></div>
+    <div class="mg"><label class="ml">Action Type</label>
+      <select class="mi" id="mia"><option>📅 Schedule Check-in</option><option>📚 Send Study Resources</option><option>🚨 Flag for Counseling</option><option>✅ Mark as Resolved</option></select>
+    </div>
+    <div class="mg"><label class="ml">Student</label>
+      <select class="mi" id="mis"><option>Priya Sharma (CS-B)</option><option>Rohan Mehta (CS-A)</option><option>Kiran Patel (ME-B)</option><option>Arun Kumar (ME-A)</option></select>
+    </div>
+    <div class="mg"><label class="ml">Notes</label><textarea class="mi" id="min" placeholder="Describe the intervention..."></textarea></div>
+    <div class="mg"><label class="ml">Follow-up Date</label><input type="date" class="mi" id="mid"/></div>
+    <div class="ma">
+      <button class="btn bg" onclick="cm('m-iv')">Cancel</button>
+      <button class="btn bp" onclick="saveIV()">Save Intervention</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: ADD USER ══ -->
+<div class="mo" id="m-usr">
+  <div class="md">
+    <div class="mh"><div class="mt">➕ Add New User</div><button class="mc2" onclick="cm('m-usr')">✕</button></div>
+    <div class="mg"><label class="ml">Full Name</label><input type="text" class="mi" placeholder="Enter full name"/></div>
+    <div class="mg"><label class="ml">Email</label><input type="email" class="mi" placeholder="user@institution.edu"/></div>
+    <div class="mg"><label class="ml">Role</label><select class="mi"><option>Student</option><option>Mentor</option><option>Admin</option></select></div>
+    <div class="mg"><label class="ml">Department</label><select class="mi"><option>Computer Science</option><option>Electronics &amp; CE</option><option>Mechanical</option><option>Civil</option></select></div>
+    <div class="ma">
+      <button class="btn bg" onclick="cm('m-usr')">Cancel</button>
+      <button class="btn bp" onclick="addUser()">Add User</button>
+    </div>
+  </div>
+</div>
+
+<div id="tc"></div>
+
+<script>
+// ════════════════════════════════
+//  DATA
+// ════════════════════════════════
+const DU={
+  admin:  {email:'admin@demo.com',  pass:'admin123',  role:'admin',   name:'Dr. Arjun Kapoor',  ini:'AK'},
+  mentor: {email:'mentor@demo.com', pass:'mentor123', role:'mentor',  name:'Prof. Meena Rajan', ini:'MR'},
+  student:{email:'student@demo.com',pass:'student123',role:'student', name:'Priya Sharma',      ini:'PS'},
+};
+
+const STU=[
+  {id:1,name:'Priya Sharma',  dept:'CS', sec:'B',sem:5,att:61,ia1:38,ia2:35,ia3:40,asgn:55,risk:82,tr:[60,55,50,48,42,38],col:'#E8445A'},
+  {id:2,name:'Rohan Mehta',   dept:'CS', sec:'A',sem:5,att:75,ia1:52,ia2:48,ia3:55,asgn:60,risk:63,tr:[65,62,58,55,52,50],col:'#F5A623'},
+  {id:3,name:'Ananya Singh',  dept:'ECE',sec:'A',sem:3,att:87,ia1:72,ia2:78,ia3:74,asgn:82,risk:28,tr:[70,72,74,75,76,78],col:'#7B61FF'},
+  {id:4,name:'Kiran Patel',   dept:'ME', sec:'B',sem:5,att:55,ia1:30,ia2:28,ia3:32,asgn:40,risk:91,tr:[75,65,55,45,38,32],col:'#E8445A'},
+  {id:5,name:'Sneha Iyer',    dept:'CE', sec:'A',sem:3,att:92,ia1:85,ia2:88,ia3:90,asgn:95,risk:12,tr:[80,82,84,86,87,90],col:'#2ED573'},
+  {id:6,name:'Vikram Nair',   dept:'CS', sec:'A',sem:5,att:69,ia1:45,ia2:50,ia3:48,asgn:58,risk:55,tr:[62,60,58,55,52,50],col:'#4F8EF7'},
+  {id:7,name:'Divya Thomas',  dept:'ECE',sec:'B',sem:3,att:80,ia1:65,ia2:68,ia3:70,asgn:75,risk:35,tr:[60,63,65,67,68,70],col:'#00B09B'},
+  {id:8,name:'Arun Kumar',    dept:'ME', sec:'A',sem:5,att:48,ia1:22,ia2:25,ia3:20,asgn:30,risk:95,tr:[80,65,50,38,28,22],col:'#E8445A'},
+  {id:9,name:'Lakshmi Priya', dept:'CS', sec:'B',sem:3,att:83,ia1:74,ia2:76,ia3:78,asgn:80,risk:22,tr:[70,72,73,75,76,78],col:'#2ED573'},
+  {id:10,name:'Suresh Babu',  dept:'CE', sec:'B',sem:5,att:70,ia1:55,ia2:52,ia3:58,asgn:65,risk:48,tr:[65,62,60,58,55,55],col:'#F5A623'},
+];
+
+let IVS=[
+  {id:1,stu:'Priya Sharma', act:'📅 Schedule Check-in',   mentor:'Prof. Meena Rajan',note:'Discussed attendance issues, created improvement plan.',time:'2026-04-09 10:30',st:'ok'},
+  {id:2,stu:'Kiran Patel',  act:'🚨 Flag for Counseling', mentor:'Prof. Meena Rajan',note:'Critical performance. Referred to student counselor.',time:'2026-04-08 14:15',st:'danger'},
+  {id:3,stu:'Rohan Mehta',  act:'📚 Send Study Resources',mentor:'Prof. Meena Rajan',note:'Shared revision materials for IA3 preparation.',time:'2026-04-07 09:00',st:'warn'},
+  {id:4,stu:'Arun Kumar',   act:'🚨 Flag for Counseling', mentor:'Prof. Meena Rajan',note:'Extreme risk — attendance below 50%. Parent notification sent.',time:'2026-04-06 16:45',st:'danger'},
+  {id:5,stu:'Priya Sharma', act:'📚 Send Study Resources',mentor:'Prof. Meena Rajan',note:'Provided supplementary notes for Data Structures.',time:'2026-04-05 11:20',st:'bl'},
+];
+
+const USRS=[
+  {name:'Dr. Arjun Kapoor',  email:'admin@demo.com',   role:'Admin',   dept:'Institution',status:'Active'},
+  {name:'Prof. Meena Rajan', email:'mentor@demo.com',  role:'Mentor',  dept:'CS & ECE',   status:'Active'},
+  {name:'Prof. Rajesh Kumar',email:'rajesh@demo.com',  role:'Mentor',  dept:'ME & CE',    status:'Active'},
+  {name:'Priya Sharma',      email:'student@demo.com', role:'Student', dept:'CS',         status:'Active'},
+  {name:'Arun Kumar',        email:'arun@demo.com',    role:'Student', dept:'ME',         status:'Active'},
+  {name:'Kiran Patel',       email:'kiran@demo.com',   role:'Student', dept:'ME',         status:'Inactive'},
+];
+
+let GOALS=[
+  {id:1,t:'Raise attendance to 75%',       due:'Apr 30, 2026',done:false,p:61},
+  {id:2,t:'Score above 60 in IA-III',       due:'May 15, 2026',done:false,p:40},
+  {id:3,t:'Submit all pending assignments', due:'Apr 20, 2026',done:true, p:100},
+  {id:4,t:'Complete 2 revision chapters/day',due:'Ongoing',    done:false,p:50},
+  {id:5,t:'Attend lab sessions consistently',due:'Apr 25, 2026',done:false,p:70},
+];
+
+// ════════════════════════════════
+//  HELPERS
+// ════════════════════════════════
+const rl=s=>s>=70?'hi':s>=40?'md':'lo';
+const rlab=s=>s>=70?'High Risk':s>=40?'Medium Risk':'Low Risk';
+const rc=s=>s>=70?'var(--danger)':s>=40?'var(--warn)':'var(--ok)';
+const avg=(a,b,c)=>Math.round((a+b+c)/3);
+
+function spk(data,col){
+  const mx=Math.max(...data);
+  return `<div class="spk">${data.map(v=>`<div style="height:${Math.round(v/mx*100)}%;background:${col}"></div>`).join('')}</div>`;
+}
+
+function gauge(score){
+  const col=rc(score),r=50,circ=Math.PI*r,dash=circ*(1-score/100);
+  return `<div style="position:relative;width:140px;height:80px">
+    <svg viewBox="0 0 140 80" width="140" height="80">
+      <path d="M 20 70 A 50 50 0 0 1 120 70" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="12" stroke-linecap="round"/>
+      <path d="M 20 70 A 50 50 0 0 1 120 70" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round"
+        stroke-dasharray="${circ}" stroke-dashoffset="${dash}" style="transition:stroke-dashoffset 1s;filter:drop-shadow(0 0 5px ${col})"/>
+    </svg>
+    <div class="gv" style="color:${col}">${score}</div>
+  </div>`;
+}
+
+function shaps(s){
+  const f=[];
+  if(s.att<65) f.push({n:'Attendance drop',v:100-s.att,d:'sp'});
+  if(s.ia2<50) f.push({n:'IA-II Score',v:80-s.ia2,d:'sp'});
+  if(s.asgn<60)f.push({n:'Assignment rate',v:75-s.asgn,d:'sp'});
+  if(s.ia1<50) f.push({n:'IA-I Score',v:70-s.ia1,d:'sp'});
+  return f.slice(0,3);
+}
+
+function shapSent(s){
+  const p=[];
+  if(s.att<65)  p.push(`attendance is ${s.att}% (below 65% threshold)`);
+  if(s.ia2<50)  p.push(`IA-II score is critically low at ${s.ia2}/100`);
+  if(s.asgn<60) p.push(`assignment submission rate is only ${s.asgn}%`);
+  return p.length?`⚠️ Student is at risk because ${p.join(', ')}.`:`✅ Student is performing within safe academic parameters.`;
+}
+
+function shapBlock(s){
+  const fs=shaps(s);
+  if(!fs.length) return '';
+  return `<div class="shap">
+    <div class="st">🔍 SHAP Explainability — Top Risk Factors</div>
+    ${fs.map(f=>`<div class="sf ${f.d}">
+      <div class="sfn">${f.n}</div>
+      <div class="sbb"><div class="sbf" style="width:${Math.min(f.v,100)}%"></div></div>
+      <div class="sval">+${f.v.toFixed(0)}</div>
+    </div>`).join('')}
+    <div class="sent">${shapSent(s)}</div>
+  </div>`;
+}
+
+// ════════════════════════════════
+//  AUTH
+// ════════════════════════════════
+function selRole(r){
+  document.querySelectorAll('.rtab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+r).classList.add('active');
+  fillD(r);
+}
+function fillD(r){
+  const u=DU[r];
+  document.getElementById('em').value=u.email;
+  document.getElementById('pw').value=u.pass;
+  document.querySelectorAll('.rtab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+r).classList.add('active');
+}
+function doLogin(){
+  const email=document.getElementById('em').value.trim();
+  const pass=document.getElementById('pw').value.trim();
+  const u=Object.values(DU).find(x=>x.email===email&&x.pass===pass);
+  if(!u){toast('❌ Invalid credentials. Use demo credentials.','warn');return;}
+  document.getElementById('lp').style.display='none';
+  const app=document.getElementById('app');app.style.display='flex';app.classList.add('on');
+  setupApp(u);
+}
+function doLogout(){
+  document.getElementById('app').style.display='none';app.classList.remove('on');
+  document.getElementById('lp').style.display='flex';
+  toast('👋 Signed out successfully.','info');
+}
+
+// ════════════════════════════════
+//  APP SETUP
+// ════════════════════════════════
+function setupApp(u){
+  document.getElementById('sbn').textContent=u.name;
+  document.getElementById('sba').textContent=u.ini;
+  document.getElementById('sbr').textContent=u.role[0].toUpperCase()+u.role.slice(1);
+  const nav=document.getElementById('snav');nav.innerHTML='';
+
+  if(u.role==='admin'){
+    document.getElementById('srl').textContent='Admin Panel';
+    nav.innerHTML=`
+      <div class="nl">Overview</div>
+      <div class="ni on" onclick="sp('pg-admin-ov')"  id="n-admin-ov"><span class="ic">📊</span>Dashboard</div>
+      <div class="nl">Management</div>
+      <div class="ni" onclick="sp('pg-admin-stu')" id="n-admin-stu"><span class="ic">🎒</span>Students</div>
+      <div class="ni" onclick="sp('pg-admin-usr')" id="n-admin-usr"><span class="ic">👥</span>Users & Roles</div>
+      <div class="nl">System</div>
+      <div class="ni" onclick="sp('pg-admin-set')" id="n-admin-set"><span class="ic">⚙️</span>Settings</div>`;
+    buildAO();buildAS();buildAU();buildASet();sp('pg-admin-ov');
+  } else if(u.role==='mentor'){
+    document.getElementById('srl').textContent='Mentor Panel';
+    nav.innerHTML=`
+      <div class="nl">Overview</div>
+      <div class="ni on" onclick="sp('pg-mentor-db')" id="n-mentor-db"><span class="ic">📊</span>My Students</div>
+      <div class="nl">Analytics</div>
+      <div class="ni" onclick="sp('pg-mentor-hm')" id="n-mentor-hm"><span class="ic">🔥</span>Risk Heatmap</div>
+      <div class="ni" onclick="sp('pg-mentor-iv')" id="n-mentor-iv"><span class="ic">📋</span>Interventions</div>`;
+    buildMD();buildMH();buildMI();sp('pg-mentor-db');
+  } else {
+    document.getElementById('srl').textContent='Student Panel';
+    nav.innerHTML=`
+      <div class="nl">My Academic</div>
+      <div class="ni on" onclick="sp('pg-stu-db')"   id="n-stu-db"><span class="ic">📊</span>My Dashboard</div>
+      <div class="ni" onclick="sp('pg-stu-goal')" id="n-stu-goal"><span class="ic">🎯</span>Goals & Progress</div>
+      <div class="ni" onclick="sp('pg-stu-res')"  id="n-stu-res"><span class="ic">📚</span>Resources</div>`;
+    buildSD();buildSG();buildSR();sp('pg-stu-db');
+  }
+}
+
+function sp(id){
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('on'));
+  const el=document.getElementById(id); if(el) el.classList.add('on');
+  const nid='n-'+id.replace('pg-',''); const nel=document.getElementById(nid);if(nel)nel.classList.add('on');
+}
+
+// ════════════════════════════════
+//  ADMIN — OVERVIEW
+// ════════════════════════════════
+function buildAO(){
+  const hi=STU.filter(s=>s.risk>=70).length,md2=STU.filter(s=>s.risk>=40&&s.risk<70).length,lo=STU.filter(s=>s.risk<40).length;
+  document.getElementById('pg-admin-ov').innerHTML=`
+  <div class="ph"><div><h2>📊 System Overview</h2><p>Real-time academic risk intelligence across the institution</p></div>
+    <div class="ha"><span class="ch2 cbl">🕐 Live Data</span></div></div>
+  <div class="sg">
+    <div class="sc bl"><div class="si2">🎒</div><div class="sv">${STU.length}</div><div class="sl">Total Students</div><div class="sc-ch up">↑ 4 new this week</div></div>
+    <div class="sc rd"><div class="si2 pulse">🚨</div><div class="sv">${hi}</div><div class="sl">High Risk Students</div><div class="sc-ch dn">↑ 2 from last week</div></div>
+    <div class="sc am"><div class="si2">⚠️</div><div class="sv">${md2}</div><div class="sl">Medium Risk</div><div class="sc-ch up">↓ 1 improved</div></div>
+    <div class="sc gn"><div class="si2">✅</div><div class="sv">${lo}</div><div class="sl">Low Risk / On Track</div><div class="sc-ch up">↑ Stable</div></div>
+  </div>
+  <div class="g2">
+    <div class="cd">
+      <div class="ch"><div class="ct"><span>🔥</span>Risk Distribution</div></div>
+      <div class="pw"><div class="pl"><span>🔴 High Risk</span><span>${hi} students (${Math.round(hi/STU.length*100)}%)</span></div><div class="pb"><div class="pf fr" style="width:${Math.round(hi/STU.length*100)}%"></div></div></div>
+      <div class="pw"><div class="pl"><span>🟡 Medium Risk</span><span>${md2} students (${Math.round(md2/STU.length*100)}%)</span></div><div class="pb"><div class="pf fa" style="width:${Math.round(md2/STU.length*100)}%"></div></div></div>
+      <div class="pw"><div class="pl"><span>🟢 Low Risk</span><span>${lo} students (${Math.round(lo/STU.length*100)}%)</span></div><div class="pb"><div class="pf fg2" style="width:${Math.round(lo/STU.length*100)}%"></div></div></div>
+      <div class="dv"></div>
+      <div style="font-size:14px;font-weight:600;margin-bottom:12px">📈 Risk by Department</div>
+      <div style="display:flex;align-items:flex-end;gap:8px;height:70px">
+        ${[['CS',72],['ECE',38],['ME',88],['CE',30]].map(([d,v])=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">
+          <div style="font-size:11px;color:var(--t3)">${v}%</div>
+          <div style="width:100%;height:${v}%;border-radius:4px 4px 0 0;background:${v>65?'var(--danger)':v>45?'var(--warn)':'var(--ok)'}"></div>
+          <div style="font-size:11px;color:var(--t3)">${d}</div>
+        </div>`).join('')}
+      </div>
+    </div>
+    <div class="cd">
+      <div class="ch"><div class="ct"><span>🤖</span>ML Model Performance</div></div>
+      <div class="pw"><div class="pl"><span>XGBoost Accuracy</span><span>94.2%</span></div><div class="pb"><div class="pf fb" style="width:94%"></div></div></div>
+      <div class="pw"><div class="pl"><span>Random Forest Accuracy</span><span>91.8%</span></div><div class="pb"><div class="pf fb" style="width:92%"></div></div></div>
+      <div class="pw"><div class="pl"><span>Ensemble F1-Score</span><span>0.93</span></div><div class="pb"><div class="pf fg2" style="width:93%"></div></div></div>
+      <div class="pw"><div class="pl"><span>Recall (High Risk)</span><span>96.1%</span></div><div class="pb"><div class="pf fg2" style="width:96%"></div></div></div>
+      <div class="dv"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="ch2 cbl" style="padding:9px;justify-content:center">🧠 XGBoost + RF</div>
+        <div class="ch2 cgn" style="padding:9px;justify-content:center">🔍 SHAP ON</div>
+        <div class="ch2 cam" style="padding:9px;justify-content:center">📊 8 Features</div>
+        <div class="ch2 cgn" style="padding:9px;justify-content:center">🔄 Auto-retrain</div>
+      </div>
+    </div>
+  </div>
+  <div class="cd">
+    <div class="ch"><div class="ct"><span>🚨</span>High-Risk Alert — Immediate Action Required</div>
+      <button class="btn bg bs" onclick="sp('pg-admin-stu')">View All →</button>
+    </div>
+    <div class="tw"><table>
+      <thead><tr><th>Student</th><th>Dept</th><th>Risk Score</th><th>Attendance</th><th>IA Avg</th><th>Trend</th><th>SHAP Summary</th><th>Action</th></tr></thead>
+      <tbody>${STU.filter(s=>s.risk>=65).map(s=>`<tr>
+        <td><div class="stc"><div class="av" style="background:${s.col};color:#fff">${s.name.split(' ').map(n=>n[0]).join('')}</div>${s.name}</div></td>
+        <td><span class="ch2 cbl">${s.dept}</span></td>
+        <td><span class="rb ${rl(s.risk)}">${s.risk}/100</span></td>
+        <td style="color:${s.att<65?'var(--danger)':'inherit'};font-weight:600">${s.att}%</td>
+        <td>${avg(s.ia1,s.ia2,s.ia3)}/100</td>
+        <td>${spk(s.tr,rc(s.risk))}</td>
+        <td style="font-size:12px;color:var(--t2)">${shaps(s)[0]?shaps(s)[0].n+' impact':'—'}</td>
+        <td><button class="btn b-danger bs" onclick="om('m-iv')">🚨 Intervene</button></td>
+      </tr>`).join('')}</tbody>
+    </table></div>
+  </div>`;
+}
+
+// ════════════════════════════════
+//  ADMIN — STUDENTS
+// ════════════════════════════════
+function buildAS(){
+  document.getElementById('pg-admin-stu').innerHTML=`
+  <div class="ph"><div><h2>🎒 All Students</h2><p>Complete roster with ML-generated risk scores and SHAP explanations</p></div>
+    <div class="ha"><button class="btn bp" onclick="toast('🤖 Running predictions...','info');setTimeout(()=>toast('✅ Risk scores updated!','ok'),2000)">🤖 Run ML Predictions</button></div>
+  </div>
+  <div class="fr2">
+    <div class="sb2"><span class="si3">🔍</span><input type="text" placeholder="Search students..." oninput="fstu(this.value)" id="ss"/></div>
+    <select class="fsl" id="df" onchange="fstu()"><option value="">All Departments</option><option>CS</option><option>ECE</option><option>ME</option><option>CE</option></select>
+    <select class="fsl" id="rf" onchange="fstu()"><option value="">All Risk Levels</option><option value="hi">High Risk</option><option value="md">Medium Risk</option><option value="lo">Low Risk</option></select>
+  </div>
+  <div class="cd" style="padding:0">
+    <div class="tw"><table>
+      <thead><tr><th>Student</th><th>Dept/Sem</th><th>Risk Score</th><th>Attendance</th><th>IA I</th><th>IA II</th><th>IA III</th><th>Assign.</th><th>Trend</th><th>SHAP Factor</th><th>Act</th></tr></thead>
+      <tbody id="stb">${STU.map(strow).join('')}</tbody>
+    </table></div>
+  </div>`;
+}
+
+function strow(s){
+  const fs=shaps(s);
+  return `<tr>
+    <td><div class="stc"><div class="av" style="background:${s.col};color:#fff">${s.name.split(' ').map(n=>n[0]).join('')}</div><div><div style="font-weight:500">${s.name}</div><div style="font-size:11px;color:var(--t3)">${s.dept}-${s.sec}</div></div></div></td>
+    <td><span class="ch2 cbl">${s.dept} · Sem ${s.sem}</span></td>
+    <td><div style="display:flex;align-items:center;gap:7px"><div style="font-size:19px;font-weight:800;color:${rc(s.risk)}">${s.risk}</div><span class="rb ${rl(s.risk)}">${rlab(s.risk)}</span></div></td>
+    <td style="color:${s.att<65?'var(--danger)':s.att<75?'var(--warn)':'var(--ok)'};font-weight:600">${s.att}%</td>
+    <td style="color:${s.ia1<50?'var(--danger)':'inherit'}">${s.ia1}</td>
+    <td style="color:${s.ia2<50?'var(--danger)':'inherit'}">${s.ia2}</td>
+    <td style="color:${s.ia3<50?'var(--danger)':'inherit'}">${s.ia3}</td>
+    <td style="color:${s.asgn<60?'var(--warn)':'inherit'}">${s.asgn}%</td>
+    <td>${spk(s.tr,rc(s.risk))}</td>
+    <td style="font-size:12px;color:var(--t2);max-width:130px">${fs[0]?fs[0].n:'Good standing'}</td>
+    <td><button class="btn bg bs" onclick="om('m-iv')">📋</button></td>
+  </tr>`;
+}
+
+function fstu(){
+  const q=(document.getElementById('ss')?.value||'').toLowerCase();
+  const d=document.getElementById('df')?.value||'';
+  const r=document.getElementById('rf')?.value||'';
+  const filtered=STU.filter(s=>{
+    const mq=!q||s.name.toLowerCase().includes(q)||s.dept.toLowerCase().includes(q);
+    const md=!d||s.dept===d; const mr=!r||rl(s.risk)===r;
+    return mq&&md&&mr;
+  });
+  const tb=document.getElementById('stb');
+  if(tb) tb.innerHTML=filtered.length?filtered.map(strow).join(''):`<tr><td colspan="11"><div class="emp"><div style="font-size:36px">🔍</div><p>No students match your filters</p></div></td></tr>`;
+}
+
+// ════════════════════════════════
+//  ADMIN — USERS
+// ════════════════════════════════
+function buildAU(){
+  document.getElementById('pg-admin-usr').innerHTML=`
+  <div class="ph"><div><h2>👥 Users & Roles</h2><p>Manage institutional user accounts and role assignments (RBAC)</p></div>
+    <div class="ha"><button class="btn bp" onclick="om('m-usr')">➕ Add User</button></div>
+  </div>
+  <div class="cd" style="padding:0"><div class="tw"><table>
+    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Department</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>${USRS.map(u=>`<tr>
+      <td><div class="stc"><div class="av" style="background:linear-gradient(135deg,#4F8EF7,#7B61FF);color:#fff">${u.name.split(' ').map(n=>n[0]).join('').slice(0,2)}</div>${u.name}</div></td>
+      <td style="color:var(--t2);font-size:12px">${u.email}</td>
+      <td><span class="ch2 ${u.role==='Admin'?'crd':u.role==='Mentor'?'cbl':'cgn'}">${u.role==='Admin'?'🛡️':u.role==='Mentor'?'👨‍🏫':'🎒'} ${u.role}</span></td>
+      <td style="font-size:12px;color:var(--t2)">${u.dept}</td>
+      <td><span class="ch2 ${u.status==='Active'?'cgn':'cam'}">${u.status}</span></td>
+      <td style="display:flex;gap:5px">
+        <button class="btn bg bs" onclick="toast('✏️ Edit user functionality','info')">Edit</button>
+        <button class="btn b-danger bs" onclick="toast('🗑️ User removed','warn')">Remove</button>
+      </td>
+    </tr>`).join('')}</tbody>
+  </table></div></div>`;
+}
+
+// ════════════════════════════════
+//  ADMIN — SETTINGS
+// ════════════════════════════════
+function buildASet(){
+  document.getElementById('pg-admin-set').innerHTML=`
+  <div class="ph"><div><h2>⚙️ Institution Settings</h2><p>Configure risk thresholds, ML model parameters and data</p></div>
+    <div class="ha"><button class="btn bp" onclick="toast('✅ Settings saved!','ok')">Save Changes</button></div>
+  </div>
+  <div class="g2">
+    <div class="cd">
+      <div class="ct" style="margin-bottom:16px">🏫 Institution Info</div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div><label class="ml">Institution Name</label><input class="mi" value="National Institute of Technology"/></div>
+        <div><label class="ml">Academic Year</label><input class="mi" value="2025–2026"/></div>
+        <div><label class="ml">Current Semester</label><select class="mi"><option>Semester 5 (Oct–Feb)</option></select></div>
+      </div>
+    </div>
+    <div class="cd">
+      <div class="ct" style="margin-bottom:16px">🎯 Risk Thresholds</div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div><label class="ml">High Risk Threshold: <strong style="color:var(--danger)" id="hr-val">70</strong></label>
+          <input type="range" min="50" max="90" value="70" style="width:100%;accent-color:var(--danger)" oninput="document.getElementById('hr-val').textContent=this.value"/></div>
+        <div><label class="ml">Medium Risk Threshold: <strong style="color:var(--warn)" id="mr-val">40</strong></label>
+          <input type="range" min="20" max="60" value="40" style="width:100%;accent-color:var(--warn)" oninput="document.getElementById('mr-val').textContent=this.value"/></div>
+        <div><label class="ml">Min. Attendance Alert: <strong style="color:var(--acc)" id="at-val">65%</strong></label>
+          <input type="range" min="50" max="80" value="65" style="width:100%;accent-color:var(--acc)" oninput="document.getElementById('at-val').textContent=this.value+'%'"/></div>
+      </div>
+    </div>
+    <div class="cd">
+      <div class="ct" style="margin-bottom:16px">🤖 ML Model Settings</div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div><label class="ml">Primary Model</label><select class="mi"><option>Ensemble (XGBoost + RF)</option><option>XGBoost Only</option><option>Random Forest Only</option></select></div>
+        <div><label class="ml">Retraining Frequency</label><select class="mi"><option>Weekly</option><option>Bi-weekly</option><option>Monthly</option></select></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0">
+          <span style="font-size:14px">SHAP Explainability</span>
+          <div onclick="toast('✅ SHAP setting toggled','ok')" style="width:42px;height:22px;background:var(--ok);border-radius:11px;cursor:pointer;position:relative">
+            <div style="position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff"></div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0">
+          <span style="font-size:14px">Auto-alert Mentors</span>
+          <div onclick="toast('✅ Auto-alert setting toggled','ok')" style="width:42px;height:22px;background:var(--ok);border-radius:11px;cursor:pointer;position:relative">
+            <div style="position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="cd">
+      <div class="ct" style="margin-bottom:16px">📤 Data Management</div>
+      <div style="border:2px dashed var(--border);border-radius:var(--rs);padding:26px;text-align:center;cursor:pointer;transition:all .2s"
+        onmouseenter="this.style.borderColor='var(--acc)'" onmouseleave="this.style.borderColor='var(--border)'"
+        onclick="toast('📊 CSV import: 200 students loaded!','ok')">
+        <div style="font-size:30px;margin-bottom:7px">📁</div>
+        <div style="font-size:14px;font-weight:600">Upload Student CSV</div>
+        <div style="font-size:12px;color:var(--t3);margin-top:3px">Drag &amp; drop or click</div>
+      </div>
+      <div class="dv"></div>
+      <button class="btn bp" style="width:100%;justify-content:center" onclick="toast('📥 Backup exported!','ok')">📥 Export Backup</button>
+    </div>
+  </div>`;
+}
+
+// ════════════════════════════════
+//  MENTOR — DASHBOARD
+// ════════════════════════════════
+function buildMD(){
+  const assigned=STU.slice(0,8);
+  const hi=assigned.filter(s=>s.risk>=70).length;
+  document.getElementById('pg-mentor-db').innerHTML=`
+  <div class="ph"><div><h2>👨‍🏫 My Students</h2><p>Monitoring ${assigned.length} assigned students with live ML risk scores</p></div>
+    <div class="ha"><button class="btn bp" onclick="om('m-iv')">📋 Log Intervention</button></div>
+  </div>
+  <div class="sg">
+    <div class="sc bl"><div class="si2">🎒</div><div class="sv">${assigned.length}</div><div class="sl">Assigned Students</div></div>
+    <div class="sc rd"><div class="si2 pulse">🚨</div><div class="sv">${hi}</div><div class="sl">Need Immediate Action</div></div>
+    <div class="sc am"><div class="si2">📋</div><div class="sv">${IVS.length}</div><div class="sl">Interventions Logged</div></div>
+    <div class="sc gn"><div class="si2">✅</div><div class="sv">3</div><div class="sl">Resolved This Week</div></div>
+  </div>
+  <div class="cd">
+    <div class="ch"><div class="ct"><span>🎒</span>Student Risk Cards</div>
+      <select class="fsl" onchange="fmentorstu(this.value)">
+        <option>All Students</option><option>High Risk</option><option>Medium Risk</option><option>Low Risk</option>
+      </select>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px" id="msc">
+      ${assigned.map(mcard).join('')}
+    </div>
+  </div>`;
+}
+
+function mcard(s){
+  const fs=shaps(s);
+  return `<div style="background:var(--card2);border:1px solid ${s.risk>=70?'rgba(232,68,90,.3)':s.risk>=40?'rgba(245,166,35,.3)':'rgba(46,213,115,.2)'};border-radius:var(--r);padding:18px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div class="stc">
+        <div class="av" style="background:${s.col};color:#fff;width:38px;height:38px">${s.name.split(' ').map(n=>n[0]).join('')}</div>
+        <div><div style="font-weight:600">${s.name}</div><div style="font-size:11px;color:var(--t3)">${s.dept} · Sem ${s.sem}</div></div>
+      </div>
+      <span class="rb ${rl(s.risk)}">${s.risk}/100</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:11px;font-size:12px;text-align:center">
+      <div style="background:rgba(255,255,255,.03);border-radius:6px;padding:7px">
+        <div style="color:var(--t2)">Attendance</div>
+        <div style="font-weight:700;color:${s.att<65?'var(--danger)':'var(--t1)'}">${s.att}%</div>
+      </div>
+      <div style="background:rgba(255,255,255,.03);border-radius:6px;padding:7px">
+        <div style="color:var(--t2)">IA Avg</div>
+        <div style="font-weight:700">${avg(s.ia1,s.ia2,s.ia3)}</div>
+      </div>
+      <div style="background:rgba(255,255,255,.03);border-radius:6px;padding:7px">
+        <div style="color:var(--t2)">Assign.</div>
+        <div style="font-weight:700;color:${s.asgn<60?'var(--warn)':'var(--t1)'}">${s.asgn}%</div>
+      </div>
+    </div>
+    ${fs.length?`<div class="shap" style="padding:10px 12px;margin:0">
+      <div class="st">🔍 SHAP Top Factors</div>
+      ${fs.map(f=>`<div class="sf sp"><div class="sfn">${f.n}</div><div class="sbb"><div class="sbf" style="width:${Math.min(f.v,100)}%"></div></div><div class="sval">+${f.v.toFixed(0)}</div></div>`).join('')}
+    </div>`:''}
+    <div style="display:flex;gap:7px;margin-top:10px">
+      <button class="btn bg bs" style="flex:1" onclick="om('m-iv')">📋 Log Action</button>
+      <button class="btn b-danger bs" style="flex:1" onclick="toast('🚨 Student flagged for counseling!','warn')">🚨 Flag</button>
+    </div>
+  </div>`;
+}
+
+function fmentorstu(f){
+  let d=STU.slice(0,8);
+  if(f==='High Risk')d=d.filter(s=>s.risk>=70);
+  else if(f==='Medium Risk')d=d.filter(s=>s.risk>=40&&s.risk<70);
+  else if(f==='Low Risk')d=d.filter(s=>s.risk<40);
+  const c=document.getElementById('msc');if(c)c.innerHTML=d.map(mcard).join('');
+}
+
+// ════════════════════════════════
+//  MENTOR — HEATMAP
+// ════════════════════════════════
+function buildMH(){
+  const subjs=['Mathematics','Physics','Data Structures','Operating Sys.','DBMS','Computer Networks'];
+  document.getElementById('pg-mentor-hm').innerHTML=`
+  <div class="ph"><div><h2>🔥 Risk Heatmap</h2><p>Attendance vs Assessment performance matrix for your students</p></div></div>
+  <div class="g2">
+    <div class="cd">
+      <div class="ch"><div class="ct"><span>📅</span>Attendance Heatmap (This Semester)</div></div>
+      <div style="font-size:11px;color:var(--t3);margin-bottom:9px">Each cell = 1 week · ${STU.length} students × 8 weeks</div>
+      <div class="hg">
+        ${Array.from({length:80},(_,i)=>{
+          const s=STU[i%STU.length];
+          return `<div class="hc ${s.risk>=70?'h0':s.risk>=50?'h1':s.risk>=30?'h2':'h3'}" title="${s.name}: ${s.att}% attendance"></div>`;
+        }).join('')}
+      </div>
+      <div style="display:flex;gap:10px;margin-top:12px;font-size:11px;flex-wrap:wrap">
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:rgba(232,68,90,.9);vertical-align:middle;margin-right:3px"></span>High Risk</span>
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:rgba(245,166,35,.8);vertical-align:middle;margin-right:3px"></span>Medium</span>
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:rgba(79,142,247,.6);vertical-align:middle;margin-right:3px"></span>Watching</span>
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:rgba(46,213,115,.7);vertical-align:middle;margin-right:3px"></span>On Track</span>
+      </div>
+    </div>
+    <div class="cd">
+      <div class="ch"><div class="ct"><span>📊</span>Attendance vs IA Score</div></div>
+      <div class="scat">
+        ${STU.map(s=>`<div class="sdot" title="${s.name}" style="left:${s.att}%;bottom:${avg(s.ia1,s.ia2,s.ia3)}%;background:${rc(s.risk)};box-shadow:0 0 7px ${rc(s.risk)}"></div>`).join('')}
+        <div class="slx">Attendance % →</div>
+        <div class="sly">← IA Average Score</div>
+      </div>
+      <div class="dv"></div>
+      <div class="ct" style="margin-bottom:10px"><span>📈</span>Subject-wise Risk</div>
+      ${subjs.map(sub=>{const v=Math.floor(Math.random()*55)+20;return `<div class="pw"><div class="pl"><span>${sub}</span><span style="color:${rc(v*1.3)}">${v}%</span></div><div class="pb"><div class="pf ${v>50?'fr':v>35?'fa':'fg2'}" style="width:${v}%"></div></div></div>`;}).join('')}
+    </div>
+  </div>
+  <div class="cd">
+    <div class="ch"><div class="ct"><span>🎒</span>Student Performance Summary</div></div>
+    <div class="tw"><table>
+      <thead><tr><th>Student</th><th>Risk</th><th>Attendance</th><th>IA I</th><th>IA II</th><th>IA III</th><th>Assign.</th><th>6-Week Trend</th></tr></thead>
+      <tbody>${STU.map(s=>`<tr>
+        <td><div class="stc"><div class="av" style="background:${s.col};color:#fff">${s.name.split(' ').map(n=>n[0]).join('')}</div>${s.name}</div></td>
+        <td><span class="rb ${rl(s.risk)}">${s.risk}/100</span></td>
+        <td style="color:${s.att<65?'var(--danger)':'inherit'}">${s.att}%</td>
+        <td style="color:${s.ia1<50?'var(--danger)':'inherit'}">${s.ia1}</td>
+        <td style="color:${s.ia2<50?'var(--danger)':'inherit'}">${s.ia2}</td>
+        <td style="color:${s.ia3<50?'var(--danger)':'inherit'}">${s.ia3}</td>
+        <td style="color:${s.asgn<60?'var(--warn)':'inherit'}">${s.asgn}%</td>
+        <td>${spk(s.tr,rc(s.risk))}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>
+  </div>`;
+}
+
+// ════════════════════════════════
+//  MENTOR — INTERVENTIONS
+// ════════════════════════════════
+function buildMI(){
+  document.getElementById('pg-mentor-iv').innerHTML=`
+  <div class="ph"><div><h2>📋 Intervention Log</h2><p>Complete timestamped history of all student support actions</p></div>
+    <div class="ha"><button class="btn bp" onclick="om('m-iv')">➕ New Intervention</button></div>
+  </div>
+  <div class="g2">
+    <div class="cd">
+      <div class="ch"><div class="ct"><span>⚡</span>Quick One-Click Actions</div></div>
+      <div class="ag">
+        <div class="ab" onclick="qa('checkin')"><div class="ai">📅</div><div class="al">Schedule Check-in</div><div class="as">Book a meeting</div></div>
+        <div class="ab" onclick="qa('resources')"><div class="ai">📚</div><div class="al">Send Resources</div><div class="as">Study materials</div></div>
+        <div class="ab" onclick="qa('counsel')"><div class="ai">🚨</div><div class="al">Flag Counseling</div><div class="as">Urgent referral</div></div>
+        <div class="ab" onclick="qa('resolve')"><div class="ai">✅</div><div class="al">Mark Resolved</div><div class="as">Close case</div></div>
+      </div>
+      <div class="dv"></div>
+      <div class="ct" style="margin-bottom:12px"><span>📊</span>Intervention Stats (This Semester)</div>
+      <div class="pw"><div class="pl"><span>📅 Check-ins</span><span>12</span></div><div class="pb"><div class="pf fb" style="width:60%"></div></div></div>
+      <div class="pw"><div class="pl"><span>📚 Resources Sent</span><span>8</span></div><div class="pb"><div class="pf fg2" style="width:40%"></div></div></div>
+      <div class="pw"><div class="pl"><span>🚨 Counseling Flags</span><span>4</span></div><div class="pb"><div class="pf fr" style="width:20%"></div></div></div>
+      <div class="pw"><div class="pl"><span>✅ Resolved Cases</span><span>6</span></div><div class="pb"><div class="pf fg2" style="width:30%"></div></div></div>
+    </div>
+    <div class="cd">
+      <div class="ch"><div class="ct"><span>🕐</span>Intervention Timeline</div></div>
+      <div class="tl" id="ivtl">${IVS.map(ivrow).join('')}</div>
+    </div>
+  </div>`;
+}
+
+function ivrow(iv){
+  return `<div class="ti2">
+    <div class="td ${iv.st}"></div>
+    <div class="tih"><div class="ta">${iv.act}</div><div class="tt">🕐 ${iv.time}</div></div>
+    <div class="tn">${iv.note}</div>
+    <div style="display:flex;gap:7px;margin-top:3px">
+      <div class="tm">👨‍🏫 ${iv.mentor}</div><span style="color:var(--t3)">·</span>
+      <div style="font-size:11px;color:var(--t3)">📌 ${iv.stu}</div>
+    </div>
+  </div>`;
+}
+
+// ════════════════════════════════
+//  STUDENT — DASHBOARD
+// ════════════════════════════════
+function buildSD(){
+  const me=STU[0]; // Priya Sharma
+  const fs=shaps(me);
+  document.getElementById('pg-stu-db').innerHTML=`
+  <div class="ph"><div><h2>👋 Welcome, ${me.name}</h2><p>Your personal academic health dashboard — Semester ${me.sem}</p></div>
+    <div class="ha"><span class="ch2 cbl">CS-${me.sec} · Semester ${me.sem}</span></div>
+  </div>
+  <div class="g2" style="align-items:start">
+    <div class="cd" style="text-align:center">
+      <div class="ct" style="justify-content:center;margin-bottom:8px"><span>🎯</span>Your Academic Risk Score</div>
+      <div class="gw">${gauge(me.risk)}</div>
+      <div class="gl">out of 100</div>
+      <div style="margin-top:9px"><span class="rb ${rl(me.risk)}">${rlab(me.risk)}</span></div>
+      ${shapBlock(me)}
+    </div>
+    <div>
+      <div class="sg" style="grid-template-columns:1fr 1fr;margin-bottom:16px">
+        <div class="sc ${me.att<65?'rd':'gn'}"><div class="si2">📅</div><div class="sv">${me.att}%</div><div class="sl">Attendance</div>
+          <div class="sc-ch ${me.att<75?'dn':'up'}">${me.att<75?'⚠️ Below threshold':'✅ Good'}</div></div>
+        <div class="sc am"><div class="si2">📝</div><div class="sv">${avg(me.ia1,me.ia2,me.ia3)}</div><div class="sl">Average IA Score</div>
+          <div class="sc-ch dn">↓ Needs improvement</div></div>
+        <div class="sc ${me.asgn<60?'am':'gn'}"><div class="si2">📋</div><div class="sv">${me.asgn}%</div><div class="sl">Assignment Rate</div>
+          <div class="sc-ch dn">⚠️ Incomplete</div></div>
+        <div class="sc bl"><div class="si2">📚</div><div class="sv">6</div><div class="sl">Active Subjects</div>
+          <div class="sc-ch up">↑ This semester</div></div>
+      </div>
+      <div class="cd">
+        <div class="ct" style="margin-bottom:12px"><span>📈</span>Performance Trend — Last 6 Weeks</div>
+        <div style="display:flex;align-items:flex-end;gap:10px;height:80px">
+          ${me.tr.map((v,i)=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">
+            <div style="font-size:11px;color:var(--t3)">${v}</div>
+            <div style="width:100%;border-radius:4px 4px 0 0;background:${v<50?'var(--danger)':v<65?'var(--warn)':'var(--ok)'};height:${Math.round(v/1)}px;min-height:4px;transition:height .8s"></div>
+            <div style="font-size:10px;color:var(--t3)">W${i+1}</div>
+          </div>`).join('')}
+        </div>
+        <div style="font-size:11px;color:var(--t3);text-align:center;margin-top:6px">📉 Declining trend — your mentor has been notified</div>
+      </div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="cd">
+      <div class="ct" style="margin-bottom:14px"><span>📝</span>Internal Assessment Breakdown</div>
+      ${[['IA — I',me.ia1],['IA — II',me.ia2],['IA — III',me.ia3],['Assignments',me.asgn]].map(([l,v])=>`
+      <div class="pw"><div class="pl"><span>${l}</span><span style="color:${v<50?'var(--danger)':'var(--t1)'}">${v} / 100</span></div>
+        <div class="pb"><div class="pf ${v<50?'fr':v<70?'fa':'fg2'}" style="width:${v}%"></div></div></div>`).join('')}
+    </div>
+    <div class="cd">
+      <div class="ct" style="margin-bottom:14px"><span>💬</span>Mentor Feedback & Actions</div>
+      ${IVS.filter(iv=>iv.stu===me.name).map(iv=>`
+      <div style="background:rgba(255,255,255,.02);border-left:3px solid ${iv.st==='danger'?'var(--danger)':iv.st==='warn'?'var(--warn)':'var(--acc)'};border-radius:0 6px 6px 0;padding:11px;margin-bottom:9px">
+        <div style="font-size:13px;font-weight:600;margin-bottom:3px">${iv.act}</div>
+        <div style="font-size:12px;color:var(--t2)">${iv.note}</div>
+        <div style="font-size:11px;color:var(--t3);margin-top:4px">🕐 ${iv.time}</div>
+      </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+// ════════════════════════════════
+//  STUDENT — GOALS
+// ════════════════════════════════
+function buildSG(){
+  document.getElementById('pg-stu-goal').innerHTML=`
+  <div class="ph"><div><h2>🎯 Goals & Progress</h2><p>Your personal academic improvement plan</p></div>
+    <div class="ha"><button class="btn bp" onclick="toast('✅ New goal added!','ok')">➕ Add Goal</button></div>
+  </div>
+  <div class="g2">
+    <div class="cd">
+      <div class="ct" style="margin-bottom:14px"><span>🎯</span>My Goals</div>
+      <div id="gl">${GOALS.map(gitem).join('')}</div>
+    </div>
+    <div class="cd">
+      <div class="ct" style="margin-bottom:14px"><span>📊</span>Goal Completion</div>
+      <div style="text-align:center;padding:18px 0">
+        <div style="font-size:50px;font-weight:800;color:var(--acc)">${Math.round(GOALS.filter(g=>g.done).length/GOALS.length*100)}%</div>
+        <div style="color:var(--t2);font-size:13px">${GOALS.filter(g=>g.done).length} of ${GOALS.length} completed</div>
+      </div>
+      <div class="pb" style="height:10px"><div class="pf fb" style="width:${Math.round(GOALS.filter(g=>g.done).length/GOALS.length*100)}%"></div></div>
+      <div class="dv"></div>
+      <div class="ct" style="margin-bottom:12px"><span>💡</span>Improvement Tips</div>
+      ${[['📅','Attend all remaining classes to reach 75% threshold'],
+         ['📝','Start IA-III preparation 2 weeks before the exam'],
+         ['🧑‍💻','Join the peer study group every Tuesday 5pm'],
+         ['🌙','Spend 2 hours daily on weak subjects (DBMS, OS)'],
+      ].map(([ic,tip])=>`<div style="display:flex;gap:9px;align-items:flex-start;margin-bottom:9px;font-size:13px">
+        <span style="font-size:17px">${ic}</span><div style="color:var(--t2)">${tip}</div></div>`).join('')}
+    </div>
+  </div>`;
+}
+
+function gitem(g){
+  return `<div class="gi" id="g${g.id}">
+    <div class="gck ${g.done?'done':''}" onclick="tgoal(${g.id})">${g.done?'✓':''}</div>
+    <div style="flex:1">
+      <div style="font-size:14px;font-weight:500;${g.done?'text-decoration:line-through;color:var(--t3)':''}">${g.t}</div>
+      <div style="font-size:11px;color:var(--t3);margin-top:2px">📅 ${g.due}</div>
+      <div class="pb" style="margin-top:6px;height:5px"><div class="pf ${g.done?'fg2':g.p>60?'fb':'fa'}" style="width:${g.p}%"></div></div>
+    </div>
+    <div style="font-size:13px;font-weight:700;color:${g.done?'var(--ok)':'var(--acc)'}">${g.p}%</div>
+  </div>`;
+}
+
+function tgoal(id){
+  const g=GOALS.find(x=>x.id===id);if(!g)return;
+  g.done=!g.done;if(g.done)g.p=100;
+  buildSG();sp('pg-stu-goal');
+  toast(g.done?'🎉 Goal completed! Great work!':'↩️ Goal reopened','ok');
+}
+
+// ════════════════════════════════
+//  STUDENT — RESOURCES
+// ════════════════════════════════
+function buildSR(){
+  const res=[
+    {ic:'📄',t:'Data Structures Revision Notes',       type:'PDF',  sub:'CS301',size:'2.4 MB',from:'Prof. Meena Rajan'},
+    {ic:'🎥',t:'Operating Systems — Lecture Recordings',type:'Video',sub:'CS302',size:'480 MB',from:'Uploaded by Admin'},
+    {ic:'📝',t:'DBMS Practice Question Bank',           type:'PDF',  sub:'CS303',size:'1.1 MB',from:'Prof. Meena Rajan'},
+    {ic:'🔗',t:'Khan Academy — Computer Networks',      type:'Link', sub:'CS304',size:'—',     from:'Recommended'},
+    {ic:'📊',t:'IA-III Preparation Checklist',          type:'PDF',  sub:'All',  size:'0.3 MB',from:'Prof. Meena Rajan'},
+    {ic:'📘',t:'Mathematics Formula Sheet',             type:'PDF',  sub:'MA301',size:'0.8 MB',from:'Uploaded by Admin'},
+  ];
+  document.getElementById('pg-stu-res').innerHTML=`
+  <div class="ph"><div><h2>📚 Study Resources</h2><p>Materials shared by your mentor and institution</p></div></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px">
+    ${res.map(r=>`<div class="cd" style="cursor:pointer;transition:all .25s;margin-bottom:0"
+      onmouseenter="this.style.transform='translateY(-3px)';this.style.borderColor='var(--borderB)'"
+      onmouseleave="this.style.transform='';this.style.borderColor=''"
+      onclick="toast('📥 Downloading: ${r.t}','info')">
+      <div style="font-size:28px;margin-bottom:9px">${r.ic}</div>
+      <div style="font-weight:600;font-size:14px;margin-bottom:3px">${r.t}</div>
+      <div style="font-size:11px;color:var(--t3);margin-bottom:9px">👤 ${r.from}</div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap">
+        <span class="ch2 cbl">${r.sub}</span>
+        <span class="ch2 cam">${r.type}</span>
+        ${r.size!=='—'?`<span class="ch2" style="background:rgba(255,255,255,.05);color:var(--t3)">${r.size}</span>`:''}
+      </div>
+    </div>`).join('')}
+  </div>`;
+}
+
+// ════════════════════════════════
+//  MODALS
+// ════════════════════════════════
+function om(id){document.getElementById(id).classList.add('on')}
+function cm(id){document.getElementById(id).classList.remove('on')}
+
+function saveIV(){
+  const act=document.getElementById('mia').value;
+  const stu=document.getElementById('mis').value;
+  const note=document.getElementById('min').value||'No notes provided.';
+  const now=new Date().toLocaleString('en-IN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+  IVS.unshift({id:Date.now(),stu:stu.split(' (')[0],act,mentor:'Prof. Meena Rajan',note,time:now,st:'bl'});
+  cm('m-iv');document.getElementById('min').value='';
+  buildMI();toast(`✅ Intervention logged for ${stu.split(' (')[0]}`,'ok');
+}
+
+function addUser(){cm('m-usr');toast('✅ New user added and invitation email sent!','ok')}
+function qa(t){const m={checkin:'📅 Check-in scheduled!',resources:'📚 Resources sent to student!',counsel:'🚨 Student flagged for counseling!',resolve:'✅ Case marked as resolved!'};toast(m[t],'ok')}
+
+// ════════════════════════════════
+//  TOAST
+// ════════════════════════════════
+function toast(msg,type='info'){
+  const icons={ok:'✅',warn:'⚠️',info:'ℹ️',danger:'🚨'};
+  const tc=document.getElementById('tc');
+  const t=document.createElement('div');
+  t.className=`toast ${type}`;
+  t.innerHTML=`<span style="font-size:17px">${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+  tc.appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transform='translateX(28px)';t.style.transition='all .3s';setTimeout(()=>t.remove(),300)},3200);
+}
+
+// ════════════════════════════════
+//  CLOSE MODAL ON OVERLAY CLICK
+// ════════════════════════════════
+document.querySelectorAll('.mo').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('on')}));
+
+// ════════════════════════════════
+//  INIT
+// ════════════════════════════════
+document.getElementById('mid').value=new Date().toISOString().split('T')[0];
+</script>
+</body>
+</html>
