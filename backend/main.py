@@ -35,15 +35,21 @@ app.include_router(goals.router)
 app.include_router(alerts.router)
 app.include_router(dashboard.router)
 
-# Serve React frontend (after build)
-frontend_dist = os.path.join(os.path.dirname(__file__), "..", "frontend", "dist")
-if os.path.exists(frontend_dist):
-    app.mount("/assets", StaticFiles(directory=os.path.join(frontend_dist, "assets")), name="assets")
+# Serve React frontend (CDN based)
+frontend_dir = os.path.join(os.path.dirname(__file__), "..", "frontend")
+if os.path.exists(frontend_dir):
+    app.mount("/assets", StaticFiles(directory=frontend_dir), name="assets")
 
     @app.get("/{full_path:path}", include_in_schema=False)
     def serve_spa(full_path: str):
-        index = os.path.join(frontend_dist, "index.html")
-        return FileResponse(index)
+        # Prevent API routes from being caught by SPA serving
+        if full_path.startswith("api/"):
+            return {"error": "Not Found"}
+            
+        file_path = os.path.join(frontend_dir, full_path)
+        if os.path.exists(file_path) and os.path.isfile(file_path):
+            return FileResponse(file_path)
+        return FileResponse(os.path.join(frontend_dir, "index.html"))
 
 @app.get("/api/health")
 def health():
